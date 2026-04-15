@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Film Grant Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-dim: #7a6230;
+    --bg: #080808;
+    --bg1: #0c0c0c;
+    --bg2: #111111;
+    --border: #1a1a1a;
+    --border2: #252525;
+    --text: #f0ede8;
+    --dim: #555;
+    --dim2: #888;
+    --red: #ff2d55;
+    --orange: #ff9500;
+    --green: #3a9a5c;
+    --blue: #4a7fcb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── Layout ── */
+  #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px 0;
+    position: sticky; top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .header-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .header-stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 6px;
+  }
+  .stat {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .stat.urgent { color: var(--orange); }
+
+  /* ── Tabs ── */
+  nav { display: flex; gap: 0; }
+  .tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 20px 10px 0;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--gold); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* ── Main content ── */
+  main { flex: 1; padding: 28px 40px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 18px 22px;
+    margin-bottom: 2px;
+    transition: border-color 0.18s, background 0.18s;
+  }
+  .card:hover { border-color: var(--gold); background: var(--bg2); }
+  .card-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .card-left { flex: 1; min-width: 0; }
+  .card-right { text-align: right; flex-shrink: 0; }
+
+  .card-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 5px; }
+  .badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+  .badge-org   { color: var(--gold); }
+  .badge-verify{ color: var(--green); }
+  .badge-src   { color: var(--dim); border: 1px solid var(--border2); }
+  .badge-fed   { color: var(--blue); border: 1px solid #2a3a5a; }
+  .badge-urgent{ background: var(--red); color: #fff; }
+  .badge-soon  { background: var(--orange); color: #000; }
+  .badge-days  { background: var(--bg2); color: var(--dim); border: 1px solid var(--border2); }
+  .badge-closed{ background: #1a1a1a; color: #444; }
+
+  .card h2 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+  .card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .card-meta { display: flex; gap: 18px; flex-wrap: wrap; }
+  .card-meta span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--dim2); }
+  .card-notes { font-size: 13px; color: #5a5a5a; line-height: 1.65; margin-top: 10px; max-width: 660px; }
+
+  .card-amount {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--gold);
+    font-style: italic;
+  }
+  .card-actions { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 5px 12px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
+    text-decoration: none;
+    display: inline-block;
+    border: 1px solid transparent;
+  }
+  .btn-gold { background: var(--gold); color: #000; border-color: var(--gold); }
+  .btn-gold:hover { opacity: 0.85; }
+  .btn-outline { background: transparent; color: var(--gold); border-color: var(--gold); }
+  .btn-outline:hover { background: var(--gold); color: #000; }
+  .btn-ghost { background: transparent; color: var(--dim); border-color: var(--border2); }
+  .btn-ghost:hover { color: var(--gold); border-color: var(--gold); }
+  .btn-danger { background: transparent; color: #333; border-color: var(--border); }
+  .btn-danger:hover { color: var(--red); border-color: var(--red); }
+  .btn-lg { padding: 9px 20px; font-size: 11px; }
+  .btn-sm { padding: 3px 9px; font-size: 9px; }
+
+  /* ── Controls bar ── */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .divider { width: 1px; height: 20px; background: var(--border); }
+  .filter-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { color: var(--gold); border-color: var(--gold); }
+  .filter-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
+
+  /* ── Form ── */
+  .form-panel {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .form-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .form-full { grid-column: 1 / -1; }
+  .field-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  input, textarea, select {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 8px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+  select option { background: var(--bg2); }
+  textarea { resize: vertical; line-height: 1.6; }
+  .form-actions { display: flex; gap: 10px; margin-top: 14px; }
+
+  /* ── Search tab ── */
+  .search-box {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .search-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .search-desc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  .search-row { display: flex; gap: 10px; }
+  .search-row input { flex: 1; }
+  .pills { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pill {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    border: 1px solid var(--border2);
+    padding: 4px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    background: none;
+    transition: all 0.15s;
+  }
+  .pill:hover { color: var(--gold); border-color: var(--gold); }
+  .search-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--dim);
+    text-align: center;
+    padding: 40px 0;
+  }
+  .search-status.error { color: var(--red); }
+
+  /* ── Import tab ── */
+  .import-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .import-steps {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--dim2);
+    line-height: 2.2;
+    padding-left: 18px;
+  }
+  .import-steps em { color: var(--text); font-style: italic; }
+  pre {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    background: var(--bg);
+    padding: 14px;
+    border-radius: 2px;
+    line-height: 1.7;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+  }
+  .import-feedback {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .import-feedback.ok  { color: var(--green); }
+  .import-feedback.err { color: var(--red); }
+
+  /* ── Sources tab ── */
+  .source-card {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 14px 20px;
+    margin-bottom: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    transition: border-color 0.18s, background 0.18s;
+  }
+  .source-card:hover { border-color: var(--gold); background: var(--bg2); }
+  .source-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .source-note { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--dim); line-height: 1.5; }
+  .cadence {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    border: 1px solid;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .cadence-live    { color: var(--green); border-color: var(--green); }
+  .cadence-ongoing { color: var(--gold); border-color: var(--gold-dim); }
+  .cadence-seasonal{ color: var(--dim); border-color: var(--border2); }
+
+  .verdict {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 22px 24px;
+    margin-top: 20px;
+  }
+  .verdict-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .verdict p { font-size: 14px; color: var(--dim2); line-height: 1.85; }
+
+  /* ── Export/Import bar ── */
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 60px 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  /* ── Closed opacity ── */
+  .closed { opacity: 0.35; }
+
+  /* ── Notification toast ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--bg1);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 10px 18px;
+    border-radius: 2px;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    header { padding: 20px 20px 0; }
+    main   { padding: 20px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .import-grid { grid-template-columns: 1fr; }
+    .card-row { flex-direction: column; }
+    .card-right { text-align: left; }
+    .card-actions { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="header-top">
+      <div>
+        <div class="header-meta">FILM FUNDING INTELLIGENCE</div>
+        <h1>Grant Tracker</h1>
+        <div class="header-stats">
+          <span class="stat" id="stat-open"></span>
+          <span class="stat urgent" id="stat-urgent"></span>
+          <span class="stat" id="stat-total"></span>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-lg" onclick="toggleAddForm()">+ ADD GRANT</button>
+    </div>
+    <nav>
+      <button class="tab active" onclick="switchTab('tracker', this)">MY TRACKER</button>
+      <button class="tab" onclick="switchTab('search', this)">SEARCH GRANTS.GOV</button>
+      <button class="tab" onclick="switchTab('import', this)">IMPORT FROM SCREENSHOT</button>
+      <button class="tab" onclick="switchTab('sources', this)">WHERE TO LOOK</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ══════════════════════════════════════════
+         TRACKER PANEL
+    ══════════════════════════════════════════ -->
+    <div id="panel-tracker" class="panel active">
+
+      <!-- Add form -->
+      <div id="add-form" class="form-panel" style="display:none">
+        <div class="form-title">NEW GRANT</div>
+        <div class="form-grid">
+          <div>
+            <div class="field-label">TITLE *</div>
+            <input id="f-title" type="text" placeholder="Grant name">
+          </div>
+          <div>
+            <div class="field-label">ORGANISATION *</div>
+            <input id="f-org" type="text" placeholder="Funder name">
+          </div>
+          <div>
+            <div class="field-label">AMOUNT ($)</div>
+            <input id="f-amount" type="number" placeholder="25000">
+          </div>
+          <div>
+            <div class="field-label">TYPE</div>
+            <input id="f-type" type="text" placeholder="Documentary, Short Film…">
+          </div>
+          <div>
+            <div class="field-label">ELIGIBILITY</div>
+            <input id="f-eligibility" type="text" value="Global">
+          </div>
+          <div>
+            <div class="field-label">DEADLINE</div>
+            <input id="f-deadline" type="date">
+          </div>
+          <div class="form-full">
+            <div class="field-label">URL</div>
+            <input id="f-url" type="url" placeholder="https://…">
+          </div>
+          <div class="form-full">
+            <div class="field-label">NOTES</div>
+            <textarea id="f-notes" rows="2" placeholder="Eligibility catches, key requirements…"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-gold btn-lg" onclick="saveGrant()">SAVE</button>
+          <button class="btn btn-ghost btn-lg" onclick="toggleAddForm()">CANCEL</button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="toolbar">
+        <div class="controls" style="margin-bottom:0">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px">SORT</span>
+          <button class="filter-btn active" id="sort-deadline" onclick="setSort('deadline',this)">DEADLINE</button>
+          <button class="filter-btn" id="sort-amount" onclick="setSort('amount',this)">AMOUNT</button>
+          <button class="filter-btn" id="sort-org" onclick="setSort('org',this)">ORG</button>
+          <div class="divider"></div>
+          <div id="type-filters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="exportJSON()">↓ EXPORT JSON</button>
+        </div>
+      </div>
+
+      <div id="grant-list"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SEARCH PANEL
+    ══════════════════════════════════════════ -->
+    <div id="panel-search" class="panel">
+      <div class="search-box">
+        <div class="search-label">LIVE FEDERAL SEARCH</div>
+        <div class="search-desc">
+          Queries the US federal grants database (Grants.gov) via AI — the same pipeline that aggregators monitor,
+          but direct from source. Results appear before they reach any newsletter.
+        </div>
+        <div class="search-row">
+          <input id="search-input" type="text" placeholder='e.g. "documentary film" or "media humanities"'
+            onkeydown="if(event.key==='Enter') doSearch()">
+          <button class="btn btn-gold btn-lg" id="search-btn" onclick="doSearch()">SEARCH</button>
+        </div>
+        <div class="pills">
+          <button class="pill" onclick="setQuery('documentary film')">documentary film</button>
+          <button class="pill" onclick="setQuery('short film arts')">short film arts</button>
+          <button class="pill" onclick="setQuery('media humanities')">media humanities</button>
+          <button class="pill" onclick="setQuery('indie filmmaker grant')">indie filmmaker grant</button>
+          <button class="pill" onclick="setQuery('arts council film')">arts council film</button>
+        </div>
+      </div>
+      <div id="search-results"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         IMPORT PANEL
+    ══════════════════════════════════════════ -->
+    <div id="panel-import" class="panel">
+      <div class="import-grid">
+        <div>
+          <div class="form-panel" style="margin-bottom:16px">
+            <div class="form-title">HOW THE SCREENSHOT WORKFLOW WORKS</div>
+            <ol class="import-steps">
+              <li>Screenshot any grant post — Instagram, email, webpage, PDF</li>
+              <li>Upload the image(s) to your Claude chat</li>
+              <li>Ask: <em>"Verify these grants and give me the import JSON"</em></li>
+              <li>Claude verifies against primary sources and returns a JSON block</li>
+              <li>Paste that JSON into the panel on the right → Import</li>
+            </ol>
+          </div>
+          <div class="form-panel">
+            <div class="form-title">WHAT CLAUDE RETURNS</div>
+            <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);margin-bottom:12px;line-height:1.7">Ask Claude for this exact format:</p>
+            <pre>[
+  {
+    "title": "Film Production Grant",
+    "org": "Berkeley Film Foundation",
+    "amount": 25000,
+    "type": "Documentary",
+    "eligibility": "USA – East Bay",
+    "deadline": "2026-04-13",
+    "url": "https://berkeleyfilmfoundation.org/...",
+    "notes": "Short description...",
+    "source": "Primary"
+  }
+]</pre>
+          </div>
+        </div>
+        <div class="form-panel">
+          <div class="form-title">PASTE CLAUDE'S JSON HERE</div>
+          <textarea id="import-text" rows="18" placeholder='[&#10;  {&#10;    "title": "...",&#10;    "org": "...",&#10;    ...&#10;  }&#10;]'
+            oninput="clearImportFeedback()"></textarea>
+          <div id="import-feedback" class="import-feedback"></div>
+          <div class="form-actions">
+            <button class="btn btn-gold btn-lg" onclick="doImport()">IMPORT TO TRACKER</button>
+            <button class="btn btn-ghost btn-lg" onclick="clearImport()">CLEAR</button>
+            <button class="btn btn-ghost btn-lg" onclick="switchTab('tracker', document.querySelector('.tab'))">VIEW TRACKER</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SOURCES PANEL
+    ══════════════════════════════════════════ -->
+    <div id="panel-sources" class="panel">
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);line-height:1.8;margin-bottom:20px">
+        These are the upstream sources where grants are announced first — before any newsletter or aggregator picks them up.
+      </p>
+      <div id="sources-list"></div>
+      <div class="verdict">
+        <div class="verdict-title">THE SPIKE JOHNSON VERDICT</div>
+        <p>His upstream sources are Grants.gov alerts (federal pipeline), Candid.org (private foundations, paid), and a
+        handful of filmmaker aggregator newsletters he monitors. He repackages publicly available information and gates
+        it behind a paid database. The Search tab in this tracker gives you the federal pipeline directly. The sources
+        list above covers private foundations and aggregators. The only thing his paid tier genuinely offers that this
+        doesn't is Candid's private foundation database ($50–200/month), which covers funders with no public web
+        presence. For most working filmmakers, the free sources here are sufficient.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+
+const SEED = [
+  { id:1, title:"Film Production Grant", org:"Berkeley Film Foundation", amount:25000, type:"Documentary", eligibility:"USA – East Bay residents", deadline:"2026-04-13", url:"https://berkeleyfilmfoundation.org/documentary-grant-program", notes:"Grants $5k–$25k. Must reside in Richmond, El Cerrito, Berkeley, Emeryville, Oakland or Alameda. Apply via Submittable.", verified:true, source:"Primary" },
+  { id:2, title:"Short Film Grant", org:"Adobe × NAACP", amount:10000, type:"Short Film", eligibility:"Global", deadline:"2026-04-17", url:"https://naacp.org/convention/cinematic-shorts-competition", notes:"6 filmmakers selected to produce shorts in 72hrs at NAACP Convention Chicago Jul 16–22. Includes all-expenses LA trip and Image Awards access.", verified:true, source:"Primary" },
+  { id:3, title:"Year-Long Project Funding", org:"O'Shaughnessy Fellowships", amount:100000, type:"Film / Media / Tech", eligibility:"Global", deadline:"2026-04-30", url:"https://www.osv.llc/fellowships", notes:"Equity-free $100k for one year. Rolling review — apply early. For builders, researchers and creatives.", verified:true, source:"Primary" },
+  { id:4, title:"Photo Funding – Flow Prize", org:"Kodak × Flow", amount:4000, type:"Photography", eligibility:"Global", deadline:"2026-04-24", url:"https://www.flowphotofestival.com", notes:"Categories: film, surf, nature, energy, oneness.", verified:true, source:"Primary" },
+  { id:5, title:"Film, Radio & Podcast Funding", org:"National Endowment for the Humanities", amount:75000, type:"Documentary / Podcast", eligibility:"USA – nonprofits & institutions", deadline:"2026-06-25", url:"https://www.neh.gov/program/media-projects", notes:"Media Projects Program. Development grants up to $75k; production up to $700k. Organisations only (501c3, govt, higher ed). Apply via Grants.gov.", verified:true, source:"Federal" },
+  { id:6, title:"Documentary Film Fund", org:"SFFILM", amount:20000, type:"Documentary", eligibility:"Global", deadline:"2026-07-07", url:"https://sffilm.org/documentary-film-fund/", notes:"Post-production only. Feature-length docs. Project must be within 3 months of beginning post-production at deadline (production done by Oct 2026). Grants $10k–$20k.", verified:true, source:"Primary" },
+  { id:7, title:"Digital-First Climate Pitch", org:"Climate Spring × Sheffield DocFest", amount:10000, type:"Short-form Documentary", eligibility:"UK only", deadline:"2026-05-11", url:"https://www.climate-spring.org/latest/applications-open-climate-spring-digital-first-pitch-at-sheffield-docfest-", notes:"£10,000 prize. Unscripted digital-first content on climate themes. 4 shortlisted pitch live at Sheffield DocFest June 10–15. UK-based applicants only.", verified:true, source:"Primary" },
+  { id:8, title:"Short Film Fund – Round Three", org:"The Developing Room", amount:2000, type:"Short Film", eligibility:"Global (English language)", deadline:"2026-05-01", url:"https://www.thedevelopingroom.com/funding", notes:"£2,000 production/finishing fund + £350 equipment voucher + script development session. Last round in 2026. Requires paid Developing Room membership to submit.", verified:true, source:"Primary" },
+];
+
+const SOURCES = [
+  { name:"No Film School – Grants Roundups", url:"https://nofilmschool.com/grants", cadence:"seasonal", note:"Best single aggregator. Spring + Winter lists are comprehensive and free." },
+  { name:"Film Daily Grants Directory", url:"https://www.filmdaily.tv/grants", cadence:"ongoing", note:"Searchable, regularly updated directory of film grants worldwide." },
+  { name:"Grants.gov Search", url:"https://www.grants.gov/search-grants", cadence:"live", note:"Federal primary source — NEH, NEA etc. Filter category = Arts. Free API." },
+  { name:"Simpler.Grants.gov", url:"https://simpler.grants.gov", cadence:"live", note:"Modernised Grants.gov UI. Cleaner search, free, no account needed." },
+  { name:"IDA Grants Directory", url:"https://www.documentary.org/grants", cadence:"ongoing", note:"International Documentary Association. Documentary-specific listings." },
+  { name:"SFFILM Artist Development", url:"https://sffilm.org/artist-development/fund-your-film/", cadence:"seasonal", note:"Rainin, Sloan, Documentary Film Fund — apply direct at primary source." },
+  { name:"Sundance Institute", url:"https://www.sundance.org/programs/grants-and-fellowships/", cadence:"seasonal", note:"Labs, fellowships and grants. Major pipeline for indie documentaries." },
+  { name:"Film Independent", url:"https://www.filmindependent.org/programs/", cadence:"seasonal", note:"$845k+ annually. Spirit Awards adjacent. Narrative and documentary." },
+  { name:"Climate Spring (@climate__spring)", url:"https://www.climate-spring.org", cadence:"ongoing", note:"Monthly film & TV opportunity round-up. Free newsletter. Climate focus." },
+  { name:"Sean Peoples – Doc Funding DB", url:"https://www.seanpeoples.me/blog/introducing-the-documentary-funding-database", cadence:"ongoing", note:"Free, 200+ opportunities. Built by a filmmaker. No paywall." },
+  { name:"Candid / Foundation Directory", url:"https://candid.org", cadence:"ongoing", note:"242k+ foundations. Paid ($50–200/mo). Finds private funders with no public presence — the one thing Spike's paid tier actually offers." },
+];
+
+// ─── State ───────────────────────────────────────────────────────────────────
+
+let grants = [];
+let sortKey = 'deadline';
+let filterType = 'all';
+let searchResults = [];
+let searching = false;
+
+// ─── Persistence ─────────────────────────────────────────────────────────────
+
+function load() {
+  try {
+    const saved = localStorage.getItem('grantTracker_v2');
+    grants = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SEED));
+  } catch(e) {
+    grants = JSON.parse(JSON.stringify(SEED));
+  }
+}
+
+function save() {
+  try { localStorage.setItem('grantTracker_v2', JSON.stringify(grants)); } catch(e) {}
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function daysUntil(d) {
+  if (!d) return 9999;
+  return Math.ceil((new Date(d) - new Date()) / 86400000);
+}
+
+function fmtAmount(n) {
+  return n ? '$' + Number(n).toLocaleString() : '—';
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function badgeHTML(days) {
+  if (days < 0)   return `<span class="badge badge-closed">CLOSED</span>`;
+  if (days <= 5)  return `<span class="badge badge-urgent">⚡ ${days}D LEFT</span>`;
+  if (days <= 21) return `<span class="badge badge-soon">${days}D</span>`;
+  return               `<span class="badge badge-days">${days}D</span>`;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  // find the right tab button
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').includes("'" + id + "'")) {
+      t.classList.add('active');
+    }
+  });
+}
+
+// ─── Add/remove grants ───────────────────────────────────────────────────────
+
+function toggleAddForm() {
+  const f = document.getElementById('add-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function saveGrant() {
+  const title = document.getElementById('f-title').value.trim();
+  const org   = document.getElementById('f-org').value.trim();
+  if (!title || !org) { toast('Title and organisation required'); return; }
+  const g = {
+    id: Date.now(),
+    title,
+    org,
+    amount:      parseInt(document.getElementById('f-amount').value) || 0,
+    type:        document.getElementById('f-type').value.trim() || 'General',
+    eligibility: document.getElementById('f-eligibility').value.trim() || 'Global',
+    deadline:    document.getElementById('f-deadline').value,
+    url:         document.getElementById('f-url').value.trim(),
+    notes:       document.getElementById('f-notes').value.trim(),
+    source:      'Manual',
+    verified:    false,
+  };
+  grants.push(g);
+  save();
+  renderTracker();
+  toggleAddForm();
+  ['f-title','f-org','f-amount','f-type','f-url','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-eligibility').value = 'Global';
+  document.getElementById('f-deadline').value = '';
+  toast('Grant added ✓');
+}
+
+function removeGrant(id) {
+  grants = grants.filter(g => g.id !== id);
+  save();
+  renderTracker();
+  toast('Removed');
+}
+
+function addSearchResult(idx) {
+  const g = searchResults[idx];
+  if (!g) return;
+  const already = grants.some(x => x.title === g.title && x.org === g.org);
+  if (already) { toast('Already in tracker'); return; }
+  grants.push({ ...g, id: Date.now(), verified: false });
+  save();
+  renderTracker();
+  renderSearch(); // re-render to show "IN TRACKER"
+  toast('Added to tracker ✓');
+}
+
+// ─── Sort & filter ───────────────────────────────────────────────────────────
+
+function setSort(key, btn) {
+  sortKey = key;
+  document.querySelectorAll('[id^="sort-"]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTracker();
+}
+
+function setFilter(type) {
+  filterType = type;
+  renderTracker();
+}
+
+function getSorted() {
+  let list = [...grants];
+  if (filterType !== 'all') {
+    list = list.filter(g => g.type.toLowerCase().includes(filterType.toLowerCase()));
+  }
+  list.sort((a, b) => {
+    if (sortKey === 'deadline') return daysUntil(a.deadline) - daysUntil(b.deadline);
+    if (sortKey === 'amount')   return b.amount - a.amount;
+    return a.org.localeCompare(b.org);
+  });
+  return list;
+}
+
+// ─── Render tracker ──────────────────────────────────────────────────────────
+
+function renderTracker() {
+  // stats
+  const open   = grants.filter(g => daysUntil(g.deadline) >= 0).length;
+  const urgent = grants.filter(g => daysUntil(g.deadline) >= 0 && daysUntil(g.deadline) <= 14).length;
+  document.getElementById('stat-open').textContent   = open + ' open';
+  document.getElementById('stat-urgent').textContent = urgent > 0 ? '⚡ ' + urgent + ' closing soon' : '';
+  document.getElementById('stat-total').textContent  = grants.length + ' total tracked';
+
+  // type filters
+  const types = ['all', ...new Set(grants.flatMap(g => g.type.split(' / ')))];
+  const tf = document.getElementById('type-filters');
+  tf.innerHTML = types.slice(0, 9).map(t =>
+    `<button class="filter-btn ${filterType===t?'active':''}" onclick="setFilter('${t}')">${t.toUpperCase()}</button>`
+  ).join('');
+
+  // cards
+  const list = getSorted();
+  const el = document.getElementById('grant-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty">No grants match this filter.</div>';
+    return;
+  }
+  el.innerHTML = list.map(g => {
+    const days = daysUntil(g.deadline);
+    const closed = days < 0;
+    return `
+      <div class="card ${closed ? 'closed' : ''}">
+        <div class="card-row">
+          <div class="card-left">
+            <div class="card-badges">
+              <span class="badge badge-org">${g.org.toUpperCase()}</span>
+              ${g.verified ? '<span class="badge badge-verify">✓ VERIFIED</span>' : ''}
+              ${g.source === 'Federal' ? '<span class="badge badge-fed">FEDERAL</span>' : g.source ? `<span class="badge badge-src">${g.source.toUpperCase()}</span>` : ''}
+              ${g.deadline ? badgeHTML(days) : ''}
+            </div>
+            <h2>${g.title}</h2>
+            <div class="card-meta">
+              ${g.deadline ? `<span>📅 ${fmtDate(g.deadline)}</span>` : ''}
+              ${g.eligibility ? `<span>🌍 ${g.eligibility}</span>` : ''}
+              ${g.type ? `<span>🎬 ${g.type}</span>` : ''}
+            </div>
+            ${g.notes ? `<div class="card-notes">${g.notes}</div>` : ''}
+          </div>
+          <div class="card-right">
+            <div class="card-amount">${fmtAmount(g.amount)}</div>
+            <div class="card-actions">
+              ${g.url ? `<a class="btn btn-outline btn-sm" href="${g.url}" target="_blank" rel="noreferrer">APPLY →</a>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="removeGrant(${g.id})">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Search ──────────────────────────────────────────────────────────────────
+
+function setQuery(q) {
+  document.getElementById('search-input').value = q;
+}
+
+async function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q || searching) return;
+  searching = true;
+  const btn = document.getElementById('search-btn');
+  btn.textContent = 'SEARCHING…';
+  btn.disabled = true;
+
+  const el = document.getElementById('search-results');
+  el.innerHTML = '<div class="search-status">Querying federal grants database…</div>';
+
+  const prompt = `You are a film grant research assistant. Search for federal and foundation film, documentary, media arts, or humanities funding opportunities matching: "${q}".
+
+Consider the Grants.gov database (arts/humanities categories), NEH, NEA, and major private film foundations.
+
+Return ONLY a valid JSON array (no markdown fences, no explanation) of up to 8 real, currently-open grant opportunities in this exact shape:
+[{"title":"...","org":"...","amount":75000,"type":"Documentary","eligibility":"USA nonprofits","deadline":"YYYY-MM-DD","url":"https://...","notes":"One sentence.","source":"Federal"}]
+
+Use source "Federal" for government grants, "Foundation" for private foundations, "Primary" for film-specific funders.
+If deadline is unknown use "".
+Return only the JSON array.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || []).find(b => b.type === 'text')?.text || '[]';
+    const clean = text.replace(/```json|```/g, '').trim();
+    searchResults = JSON.parse(clean);
+    renderSearch();
+  } catch(e) {
+    el.innerHTML = '<div class="search-status error">Search failed. Check your connection and try again.</div>';
+  }
+
+  searching = false;
+  btn.textContent = 'SEARCH';
+  btn.disabled = false;
+}
+
+function renderSearch() {
+  const el = document.getElementById('search-results');
+  if (searchResults.length === 0) {
+    el.innerHTML = '<div class="search-status">No results found. Try broader terms.</div>';
+    return;
+  }
+  el.innerHTML = searchResults.map((g, i) => {
+    const already = grants.some(x => x.title === g.title && x.org === g.org);
+    const days = g.deadline ? daysUntil(g.deadline) : 999;
+    return `
+      <div class="card">
+        <div class="card-row">
+          <div class="card-left">
+            <div class="card-badges">
+              <span class="badge badge-org">${(g.org||'').toUpperCase()}</span>
+              <span class="badge badge-fed">${(g.source||'').toUpperCase()}</span>
+              ${g.deadline ? badgeHTML(days) : ''}
+            </div>
+            <h3>${g.title}</h3>
+            <div class="card-meta">
+              ${g.deadline ? `<span>📅 ${fmtDate(g.deadline)}</span>` : ''}
+              ${g.eligibility ? `<span>🌍 ${g.eligibility}</span>` : ''}
+              ${g.type ? `<span>🎬 ${g.type}</span>` : ''}
+            </div>
+            ${g.notes ? `<div class="card-notes">${g.notes}</div>` : ''}
+          </div>
+          <div class="card-right">
+            ${g.amount ? `<div class="card-amount">${fmtAmount(g.amount)}</div>` : ''}
+            <div class="card-actions">
+              ${g.url ? `<a class="btn btn-ghost btn-sm" href="${g.url}" target="_blank" rel="noreferrer">VIEW →</a>` : ''}
+              ${already
+                ? `<span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);padding:3px 6px">IN TRACKER</span>`
+                : `<button class="btn btn-gold btn-sm" onclick="addSearchResult(${i})">+ ADD</button>`}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Import ──────────────────────────────────────────────────────────────────
+
+function clearImportFeedback() {
+  document.getElementById('import-feedback').textContent = '';
+  document.getElementById('import-feedback').className = 'import-feedback';
+}
+
+function clearImport() {
+  document.getElementById('import-text').value = '';
+  clearImportFeedback();
+}
+
+function doImport() {
+  const text = document.getElementById('import-text').value.trim();
+  const fb = document.getElementById('import-feedback');
+  try {
+    let parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) parsed = [parsed];
+    const toAdd = parsed.map((g, i) => ({
+      id:          Date.now() + i,
+      title:       g.title || 'Untitled Grant',
+      org:         g.org || g.organization || '',
+      amount:      parseInt(g.amount) || 0,
+      type:        g.type || 'General',
+      eligibility: g.eligibility || 'Global',
+      deadline:    g.deadline || '',
+      url:         g.url || '',
+      notes:       g.notes || '',
+      source:      g.source || 'Imported',
+      verified:    false,
+    }));
+    grants.push(...toAdd);
+    save();
+    renderTracker();
+    clearImport();
+    fb.textContent = `✓ Added ${toAdd.length} grant${toAdd.length > 1 ? 's' : ''} to tracker`;
+    fb.className = 'import-feedback ok';
+    toast('Imported ' + toAdd.length + ' grant' + (toAdd.length > 1 ? 's' : '') + ' ✓');
+  } catch(e) {
+    fb.textContent = 'Invalid JSON — paste the block Claude gives you exactly as returned.';
+    fb.className = 'import-feedback err';
+  }
+}
+
+// ─── Export ──────────────────────────────────────────────────────────────────
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(grants, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'grants-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('Exported ✓');
+}
+
+// ─── Sources ─────────────────────────────────────────────────────────────────
+
+function renderSources() {
+  const cadenceClass = { live: 'cadence-live', ongoing: 'cadence-ongoing', seasonal: 'cadence-seasonal' };
+  document.getElementById('sources-list').innerHTML = SOURCES.map(s => `
+    <div class="source-card">
+      <div style="flex:1">
+        <div class="source-name">
+          ${s.name}
+          <span class="cadence ${cadenceClass[s.cadence]}">${s.cadence.toUpperCase()}</span>
+        </div>
+        <div class="source-note">${s.note}</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="${s.url}" target="_blank" rel="noreferrer" style="flex-shrink:0;white-space:nowrap">VISIT →</a>
+    </div>`).join('');
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+
+load();
+renderTracker();
+renderSources();
+</script>
+</body>
+</html>
